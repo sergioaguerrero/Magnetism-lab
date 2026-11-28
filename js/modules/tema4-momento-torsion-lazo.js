@@ -297,6 +297,7 @@
     theory:
       '<p>Una espira plana de $N$ vueltas, área $A$ y corriente $I$ posee un momento dipolar $\\vec{\\mu} = N I A\\,\\hat{n}$. Dentro de un campo uniforme $\\vec{B}$ la fuerza neta es nula, pero aparece un par restaurador:</p>' +
       Sim.refs.eq('\\vec{\\tau} = \\vec{\\mu} \\times \\vec{B}, \\qquad U = -\\vec{\\mu}\\cdot\\vec{B} = -\\mu\\,B\\,\\cos\\theta', [
+        ['OS', '§11.5', '11.5'],
         ['YF', '§27.7'],
         ['GR', '§6.1.1']
       ]) +

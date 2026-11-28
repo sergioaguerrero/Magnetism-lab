@@ -368,6 +368,7 @@
     theory:
       '<p>Las líneas de campo magnético son curvas cerradas sin principio ni fin. Por ello, el flujo magnético neto a través de cualquier superficie cerrada $S$ es idénticamente nulo:</p>' +
       Sim.refs.eq('\\oint_S \\vec{B} \\cdot d\\vec{A} = 0 \\iff \\nabla \\cdot \\vec{B} = 0', [
+        ['OS', '§16.1', '16.1'],
         ['YF', '§27.3'],
         ['GR', '§5.3.2']
       ]) +

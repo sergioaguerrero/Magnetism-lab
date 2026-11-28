@@ -377,6 +377,7 @@
     theory:
       '<p>El flujo magnético a través de una superficie abierta $S$ mide el paso neto de líneas de campo respecto a la orientación definida por $\\hat{n}$:</p>' +
       Sim.refs.eq('\\Phi_B = \\int_S \\vec{B} \\cdot d\\vec{A} = B\\,A\\,\\cos\\theta \\qquad [1\\text{ Wb} = 1\\text{ T}\\cdot\\text{m}^2]', [
+        ['OS', '§13.1', '13.1'],
         ['YF', '§27.3'],
         ['SJ', '§30.5']
       ]) +

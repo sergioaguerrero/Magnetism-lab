@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-  <link rel="stylesheet" href="css/styles.css?v=9">
+  <link rel="stylesheet" href="css/styles.css?v=10">
 </head>
 <body>
   <!-- Barra superior integrada: marca, navegación de los 7 temas y herramientas globales -->
@@ -134,7 +134,15 @@
         <section class="rail-section">
           <div class="sec-hdr">
             <h2>Parámetros</h2>
-            <button type="button" id="btn-defaults" class="text-action" title="Restaurar valores iniciales de los parámetros">Restablecer</button>
+            <button type="button" id="btn-defaults" class="text-action" aria-label="Restablecer valores iniciales de los parámetros">
+              <span class="action-label-wrap" aria-hidden="true">
+                <span class="action-label">Restablecer</span>
+              </span>
+              <svg class="action-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+            </button>
           </div>
           <div id="ctrls" class="params-list"></div>
         </section>
@@ -268,27 +276,27 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
   <!-- Núcleo del simulador -->
-  <script src="js/core/constants.js?v=9"></script>
-  <script src="js/core/references.js?v=9"></script>
-  <script src="js/core/scene.js?v=9"></script>
-  <script src="js/core/viz3d.js?v=9"></script>
-  <script src="js/core/plot2d.js?v=9"></script>
-  <script src="js/core/drag3d.js?v=9"></script>
-  <script src="js/core/export.js?v=9"></script>
-  <script src="js/core/ui.js?v=9"></script>
-  <script src="js/core/explainer.js?v=9"></script>
-  <script src="js/core/inspector.js?v=9"></script>
+  <script src="js/core/constants.js?v=10"></script>
+  <script src="js/core/references.js?v=10"></script>
+  <script src="js/core/scene.js?v=10"></script>
+  <script src="js/core/viz3d.js?v=10"></script>
+  <script src="js/core/plot2d.js?v=10"></script>
+  <script src="js/core/drag3d.js?v=10"></script>
+  <script src="js/core/export.js?v=10"></script>
+  <script src="js/core/ui.js?v=10"></script>
+  <script src="js/core/explainer.js?v=10"></script>
+  <script src="js/core/inspector.js?v=10"></script>
 
   <!-- Módulos de simulación -->
-  <script src="js/modules/tema1-campo-magnetico.js?v=9"></script>
-  <script src="js/modules/tema2-fuentes-campo-magnetico.js?v=9"></script>
-  <script src="js/modules/tema3-fuerza-entre-corrientes.js?v=9"></script>
-  <script src="js/modules/tema4-momento-torsion-lazo.js?v=9"></script>
-  <script src="js/modules/tema5-movimiento-particula.js?v=9"></script>
-  <script src="js/modules/tema6-flujo-magnetico.js?v=9"></script>
-  <script src="js/modules/tema7-ley-gauss-magnetismo.js?v=9"></script>
+  <script src="js/modules/tema1-campo-magnetico.js?v=10"></script>
+  <script src="js/modules/tema2-fuentes-campo-magnetico.js?v=10"></script>
+  <script src="js/modules/tema3-fuerza-entre-corrientes.js?v=10"></script>
+  <script src="js/modules/tema4-momento-torsion-lazo.js?v=10"></script>
+  <script src="js/modules/tema5-movimiento-particula.js?v=10"></script>
+  <script src="js/modules/tema6-flujo-magnetico.js?v=10"></script>
+  <script src="js/modules/tema7-ley-gauss-magnetismo.js?v=10"></script>
 
   <!-- Punto de entrada -->
-  <script src="js/main.js?v=9"></script>
+  <script src="js/main.js?v=10"></script>
 </body>
 </html>

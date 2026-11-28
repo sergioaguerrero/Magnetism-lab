@@ -383,6 +383,7 @@
     theory:
       '<p>La fuerza magnética sobre una carga puntual $q$ que se desplaza con velocidad $\\vec{v}$ en un campo $\\vec{B}$ define operacionalmente el vector de inducción magnética:</p>' +
       Sim.refs.eq('\\vec{F}_B = q\\,(\\vec{v} \\times \\vec{B}), \\qquad |\\vec{F}_B| = |q|\\,v\\,B\\,\\sin\\theta', [
+        ['OS', '§11.2', '11.2'],
         ['YF', '§27.2'],
         ['GR', '§5.1.2']
       ]) +

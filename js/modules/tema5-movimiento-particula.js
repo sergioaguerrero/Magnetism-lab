@@ -373,6 +373,7 @@
     theory:
       '<p>La trayectoria de una carga $q$ de masa $m$ en campos electromagnéticos uniformes obedece la fuerza de Lorentz:</p>' +
       Sim.refs.eq('\\vec{F} = q\\,(\\vec{E} + \\vec{v} \\times \\vec{B}), \\qquad r = \\frac{m\\,v_\\perp}{|q|\\,B}, \\qquad T = \\frac{2\\pi\\,m}{|q|\\,B}', [
+        ['OS', '§11.3, §11.7', '11.3,11.7'],
         ['YF', '§27.4–27.5'],
         ['GR', '§5.1.2']
       ]) +

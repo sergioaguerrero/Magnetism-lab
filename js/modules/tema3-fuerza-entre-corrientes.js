@@ -256,6 +256,7 @@
     theory:
       '<p>Cada conductor se halla inmerso en el campo magnético producido por el otro, experimentando la fuerza de Laplace:</p>' +
       Sim.refs.eq('d\\vec{F}_{1\\to 2} = I_2\\,d\\vec{l}_2 \\times \\vec{B}_1, \\qquad \\frac{F}{L} = \\frac{\\mu_0\\,I_1\\,I_2}{2\\pi\\,d}', [
+        ['OS', '§12.3', '12.3'],
         ['YF', '§28.4'],
         ['GR', '§5.2.1']
       ]) +
