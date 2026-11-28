@@ -257,8 +257,8 @@
       '<p>Cada conductor se halla inmerso en el campo magnético producido por el otro, experimentando la fuerza de Laplace:</p>' +
       Sim.refs.eq('d\\vec{F}_{1\\to 2} = I_2\\,d\\vec{l}_2 \\times \\vec{B}_1, \\qquad \\frac{F}{L} = \\frac{\\mu_0\\,I_1\\,I_2}{2\\pi\\,d}', [
         ['OS', '§12.3', '12.3'],
-        ['YF', '§28.4'],
-        ['GR', '§5.2.1']
+        ['FL', 'Vol. II, Cap. 13', '13'],
+        ['MIT', 'Cap. 9', '9']
       ]) +
       '<p>Las corrientes paralelas se atraen y las antiparalelas se repelen, cumpliendo en todo momento la tercera ley de Newton ($\\vec{F}_{1\\to 2} = -\\vec{F}_{2\\to 1}$).</p>',
     activate() {

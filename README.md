@@ -25,7 +25,7 @@ Simulador interactivo 3D de magnetostática y dinámica de cargas en campos elec
 - **Entorno 3D científico:** ejes personalizados con marcas de escala y etiquetas (`+X`, `+Y`, `+Z`), cuadrículas con divisiones principales/secundarias, vectores sólidos con etiquetas 3D, iluminación de 3 puntos y vistas ortogonales rápidas (`3D`, `XY`, `XZ`, `YZ`).
 - **Instrumentación y gráficas 2D:** entradas numéricas editables sincronizadas con deslizadores, lecturas SI jerarquizadas con números tabulares (`IBM Plex Mono`) y perfiles 2D en Canvas HiDPI.
 - **Manipulación directa y exportación:** arrastre 3D por raycasting de sondas, brújula y superficie gaussiana; exportación de capturas **PNG** del visor 3D y archivos **CSV** con parámetros, mediciones SI y curvas muestreadas.
-- **Trazabilidad bibliográfica:** cada ecuación en la pestaña *Análisis y teoría* enlaza directamente a su referencia bibliográfica en formato APA (Young & Freedman, Griffiths, Serway & Jewett, Boris 1970, Birdsall & Langdon, BIPM/CODATA).
+- **Trazabilidad bibliográfica de acceso abierto:** cada ecuación en la pestaña *Análisis y teoría* enlaza a su referencia APA y a lectura gratuita oficial sin muro de pago (OpenStax Vol. 2 en español, *The Feynman Lectures on Physics* de Caltech, notas MIT 8.02 en PDF, Qin et al. en arXiv y estándares BIPM/NIST CODATA).
 
 ## Estructura del proyecto
 
