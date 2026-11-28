@@ -355,9 +355,10 @@
           numPts.push([y, bn]);
           anaPts.push([y, ba != null ? ba * 1e6 : NaN]);
         }
+        const onAxis = Math.abs(SB.px) < 0.05;
         const curY = Bf(V(0, SB.py, 0)).y * 1e6;
         return {
-          title: 'Perfil axial B_y(y) en x = 0',
+          title: onAxis ? 'Perfil axial B_y(y) en x = 0' : 'Perfil axial B_y(y) en x = 0 (sonda fuera del eje)',
           xLabel: 'y (cm)',
           yUnit: 'μT',
           xMin: -12,
@@ -367,7 +368,7 @@
             { label: 'Biot-Savart', color: c.B, pts: numPts },
             { label: 'Analítico', color: c.I, pts: anaPts, dashed: true }
           ],
-          marker: { x: SB.py, y: curY, color: c.mu }
+          marker: onAxis ? { x: SB.py, y: curY, color: c.mu } : null
         };
       }
 
@@ -400,13 +401,15 @@
     theory:
       '<p>Cada elemento diferencial de corriente $I\\,d\\vec{l}$ (o una carga en movimiento $q\\vec{v}$) contribuye al campo magnético según la ley de Biot-Savart:</p>' +
       Sim.refs.eq('d\\vec{B} = \\frac{\\mu_0}{4\\pi}\\,\\frac{I\\,d\\vec{l} \\times \\hat{r}}{r^2}, \\qquad \\vec{B}_q = \\frac{\\mu_0}{4\\pi}\\,\\frac{q\\,\\vec{v} \\times \\hat{r}}{r^2}', [
-        ['YF', '§28.1–28.2'],
-        ['GR', '§5.2.1']
+        ['OS', '§12.1', '12.1'],
+        ['FL', 'Vol. II, Cap. 13', '13'],
+        ['MIT', 'Cap. 9', '9']
       ]) +
       '<p>Para geometrías con simetría conocida se obtienen soluciones analíticas cerradas:</p>' +
       Sim.refs.eq('B_{\\text{hilo}} = \\frac{\\mu_0 I}{2\\pi d}, \\quad B_{\\text{espira}} = \\frac{\\mu_0 I R^2}{2(R^2+y^2)^{3/2}}, \\quad B_{\\text{sol}} = \\frac{\\mu_0 N I}{L}', [
-        ['YF', '§28.3, §28.5, §28.7'],
-        ['SJ', '§30.1, §30.4']
+        ['OS', '§12.2, §12.4, §12.6', '12.2,12.4,12.6'],
+        ['FL', 'Vol. II, Cap. 14', '14'],
+        ['MIT', 'Cap. 9', '9']
       ]),
     activate() {
       build(cfgB, SB, onB);
