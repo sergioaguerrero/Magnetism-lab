@@ -51,8 +51,22 @@
       if (S.modo === 'iman') {
         return [
           { key: 'B', color: c.B, label: 'Campo $\\vec{B}$' },
-          { key: 'I', color: c.I, label: 'Imán N–S' },
+          { key: 'I', color: c.I, label: S.cortar === 'cortado' ? 'Imán cortado' : 'Imán N–S' },
           { key: 'F', color: c.F, label: 'Brújula' }
+        ];
+      }
+      if (S.modo === 'tierra') {
+        return [
+          { key: 'B', color: c.B, label: 'Campo terrestre' },
+          { key: 'I', color: c.I, label: 'Dipolo interno' },
+          { key: 'F', color: c.F, label: 'Brújula' }
+        ];
+      }
+      if (S.modo === 'inverso') {
+        return [
+          { key: 'B', color: c.B, label: '$\\vec{B}$' },
+          { key: 'v', color: c.v, label: '$\\vec{v}$' },
+          { key: 'F', color: c.F, label: '$\\vec{F}$' }
         ];
       }
       return [
@@ -79,6 +93,13 @@
     }
 
     if (mod.id === 'fuerza-corrientes') {
+      if (S.modo === 'tramo_uniforme') {
+        return [
+          { key: 'I', color: c.I, label: 'Tramo $\\vec{L}$ ($I$)' },
+          { key: 'B', color: c.B, label: 'Campo $\\vec{B}$' },
+          { key: 'F', color: c.F, label: '$\\vec{F} = I(\\vec{L}\\times\\vec{B})$' }
+        ];
+      }
       return [
         { key: 'I', color: c.I, label: '$I_1$' },
         { key: 'v', color: c.v, label: '$I_2$' },
@@ -125,11 +146,19 @@
     }
 
     if (mod.id === 'ley-gauss') {
+      const srcName =
+        S.source === 'dipolo'
+          ? 'Imán N–S'
+          : S.source === 'espira'
+            ? 'Espira $I$'
+            : S.source === 'uniforme'
+              ? 'Campo $\\vec{B}_0$'
+              : 'Cubo ($\\Phi_1$)';
       const items = [
         { key: 'B', color: c.B, label: '$\\Phi_{\\text{sal}} > 0$' },
         { key: 'F', color: c.F, label: '$\\Phi_{\\text{ent}} < 0$' },
         { key: 'v', color: c.v, label: 'Superficie $S$' },
-        { key: 'I', color: c.I, label: S.source === 'dipolo' ? 'Imán N–S' : 'Espira $I$' }
+        { key: 'I', color: c.I, label: srcName }
       ];
       if (S.source === 'dipolo') {
         items.push({ key: 'mu', color: c.mu, label: '$\\vec{\\mu}$' });
@@ -175,6 +204,64 @@
     const c = Sim.scene.getPalette().css;
 
     if (mod.id === 'campo-magnetico') {
+      if (S.modo === 'tierra') {
+        const live = mod.getLive ? mod.getLive() : {};
+        const e = live.earth || { cPos: V(4.6, 0, 0), bMag: 31e-6, dipDeg: 0 };
+        if (key === 'B') {
+          return {
+            pos: e.cPos.clone().add(V(0, 1.0, 0)),
+            offset: V(7, 5, 11),
+            color: c.B,
+            title: 'Campo geomagnético $\\vec{B}$',
+            val: `|B| = ${fm(e.bMag * 1e6)} μT · I = ${e.dipDeg.toFixed(1)}°`,
+            desc: 'Emerge cerca del Sur geográfico (N_mag) y entra cerca del Norte geográfico (S_mag).'
+          };
+        }
+        if (key === 'I') {
+          return {
+            pos: V(0, 0, 0),
+            offset: V(8, 5, 12),
+            color: c.I,
+            title: 'Dipolo magnético terrestre',
+            val: `Inclinación ${S.tilt}° · S_mag cerca de NG`,
+            desc: 'Aproximación dipolar del campo interno de la Tierra.'
+          };
+        }
+        if (key === 'F') {
+          return {
+            pos: e.cPos.clone(),
+            offset: V(7, 5, 11),
+            color: c.F,
+            title: 'Brújula superficial',
+            val: `Latitud φ = ${S.lat}°`,
+            desc: 'Su polo Norte apunta tangente a B hacia el Sur magnético.'
+          };
+        }
+        return null;
+      }
+
+      if (S.modo === 'vec3d') {
+        const live = mod.getLive ? mod.getLive() : {};
+        const d = live.vec3d;
+        if (!d) return null;
+        if (key === 'B') return { pos: d.bVec.clone().normalize().multiplyScalar(3.2), offset: V(7, 5, 10), color: c.B, title: 'Campo $\\vec{B}$', val: `${fmVec(d.bVec)} T`, desc: 'Vector campo magnético 3D.' };
+        if (key === 'v') return { pos: d.vVec.clone().normalize().multiplyScalar(3.2), offset: V(7, 5, 10), color: c.v, title: 'Velocidad $\\vec{v}$', val: `${fmVec(d.vVec)} m/s`, desc: 'Vector velocidad 3D.' };
+        if (key === 'vxb') return { pos: d.vxb.length() > 1e-30 ? d.vxb.clone().normalize().multiplyScalar(3.0) : V(), offset: V(7, 5, 10), color: c.vxb, title: 'Producto $\\vec{v}\\times\\vec{B}$', val: `${fmVec(d.vxb)} V/m`, desc: 'Ortogonal a v y B.' };
+        if (key === 'F') return { pos: d.fVec.length() > 1e-30 ? d.fVec.clone().normalize().multiplyScalar(3.4) : V(), offset: V(7, 5, 10), color: c.F, title: 'Fuerza y aceleración', val: `|F| = ${fm(d.fMag)} N · |a| = ${fm(d.aMag)} m/s²`, desc: `F·v = 0 · a = ${fmVec(d.aVec)} m/s²` };
+        if (key === 'I') return { pos: V(), offset: V(8, 5, 11), color: c.I, title: 'Partícula cargada', val: `q = ${fm(S.q3)} C · m = ${fm(S.m3)} kg`, desc: 'Carga puntual en el origen.' };
+        return null;
+      }
+
+      if (S.modo === 'inverso') {
+        const live = mod.getLive ? mod.getLive() : {};
+        const iv = live.inv;
+        if (!iv) return null;
+        if (key === 'B') return { pos: V(0, 2, 0), offset: V(8, 5, 11), color: c.B, title: 'Campo $\\vec{B}$', val: iv.mode === 'dos_particulas' ? (iv.bSol ? `${fmVec(iv.bSol)} T` : 'Indeterminado') : iv.mode === 'hallar_B' ? `${iv.bText} T` : `${fmVec(iv.bVec)} T`, desc: 'Solución reconstruida del problema inverso.' };
+        if (key === 'v') return { pos: V(2, 0, 0), offset: V(8, 5, 11), color: c.v, title: 'Velocidad $\\vec{v}$', val: iv.mode === 'hallar_v' ? `${iv.vText} m/s` : iv.mode === 'hallar_B' ? `${fmVec(iv.vVec)} m/s` : `v₃ = ${fmVec(iv.v3)} m/s`, desc: 'Velocidad involucrada en la inversión.' };
+        if (key === 'F') return { pos: V(0, 0, 2), offset: V(8, 5, 11), color: c.F, title: 'Fuerza $\\vec{F}$', val: iv.mode === 'dos_particulas' ? `F₃ = ${fmVec(iv.f3)} N` : `${fmVec(iv.fVec)} N`, desc: 'Fuerza magnética ortogonal a v y B.' };
+        return null;
+      }
+
       if (S.modo === 'iman') {
         const live = mod.getLive ? mod.getLive() : { pp: V(S.px, S.py, 0), bLocal: V(0, 1, 0), bMag: 0, angDeg: 0 };
         if (key === 'B') {
@@ -327,6 +414,16 @@
     }
 
     if (mod.id === 'fuerza-corrientes') {
+      if (S.modo === 'tramo_uniforme') {
+        const thRad = (S.thu * Math.PI) / 180;
+        const sTh = Math.sin(thRad);
+        const sI = S.sentidoI === 'pos' ? 1 : -1;
+        const Fmag = S.Iu * S.Lu * S.Bu * Math.abs(sTh);
+        if (key === 'I') return { pos: V(2 * Math.sin(thRad) * sI, 2 * Math.cos(thRad) * sI, 0), offset: V(8, 5, 11), color: c.I, title: 'Tramo recto $\\vec{L}$', val: `I = ${fm(S.Iu)} A · L = ${fm(S.Lu)} m · θ = ${S.thu}°`, desc: 'Vector longitud orientado en el sentido de la corriente convencional.' };
+        if (key === 'B') return { pos: V(0, 3.2, 0), offset: V(8, 5, 11), color: c.B, title: 'Campo uniforme $\\vec{B}$', val: `|B| = ${fm(S.Bu)} T (+Y)`, desc: 'Campo magnético externo uniforme.' };
+        if (key === 'F') return { pos: V(0, 0, 2.8 * sI), offset: V(8, 5, 11), color: c.F, title: 'Fuerza $\\vec{F} = I(\\vec{L}\\times\\vec{B})$', val: `|F| = ${fm(Fmag)} N (${sI > 0 ? '+Z' : '−Z'})`, desc: 'Perpendicular al plano definido por L y B.' };
+        return null;
+      }
       const x1 = -S.d / 2;
       const x2 = S.d / 2;
       const s2 = S.dir === 'mismo' ? 1 : -1;
@@ -536,8 +633,14 @@
       const live = mod.getLive ? mod.getLive() : { curTh: (S.th * Math.PI) / 180, deg: S.th };
       const thRad = live.curTh;
       const degTxt = live.deg.toFixed(1);
-      const Lm = S.L * 1e-2;
-      const A = S.shape === 'disco' ? Math.PI * (Lm / 2) * (Lm / 2) : Lm * Lm;
+      const A =
+        live.A !== undefined
+          ? live.A
+          : S.shape === 'disco'
+            ? Math.PI * Math.pow((S.L * 1e-2) / 2, 2)
+            : S.shape === 'rect'
+              ? S.L * 1e-2 * (S.H * 1e-2)
+              : S.Ad;
       const B = S.B * 1e-3;
       const cTh = Math.cos(thRad);
       const phi = B * A * cTh;

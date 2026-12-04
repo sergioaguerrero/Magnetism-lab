@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-  <link rel="stylesheet" href="css/styles.css?v=11">
+  <link rel="stylesheet" href="css/styles.css?v=12">
 </head>
 <body>
   <!-- Barra superior integrada: marca, navegación de los 7 temas y herramientas globales -->
@@ -207,7 +207,7 @@
           <span class="topic-num">01</span>
           <div class="topic-info">
             <span class="topic-name">Campo magnético</span>
-            <span class="topic-desc">Fuerza sobre una carga en movimiento, geometría del producto vectorial e imán dipolar con brújula.</span>
+            <span class="topic-desc">Fuerza $q(\vec{v}\times\vec{B})$, Lorentz 3D y aceleración, problemas inversos ($\vec{B}, \vec{v}$), imán/corte y dipolo terrestre.</span>
           </div>
           <div class="topic-eq">$\vec{F}_B = q\,(\vec{v} \times \vec{B})$</div>
         </button>
@@ -224,10 +224,10 @@
         <button type="button" class="topic-row" data-goto="fuerza-corrientes">
           <span class="topic-num">03</span>
           <div class="topic-info">
-            <span class="topic-name">Fuerza entre elementos de corriente</span>
-            <span class="topic-desc">Interacción mutua entre conductores paralelos, atracción, repulsión y fuerza sobre un segmento $\Delta l$.</span>
+            <span class="topic-name">Fuerza sobre corrientes</span>
+            <span class="topic-desc">Conductores paralelos (atracción/repulsión) y tramo recto inclinado en campo uniforme $\vec{F} = I(\vec{L}\times\vec{B})$.</span>
           </div>
-          <div class="topic-eq">$\dfrac{F}{L} = \dfrac{\mu_0 I_1 I_2}{2\pi d}$</div>
+          <div class="topic-eq">$\vec{F} = I\,(\vec{L}\times\vec{B})$</div>
         </button>
 
         <button type="button" class="topic-row" data-goto="torque-lazo">
@@ -243,7 +243,7 @@
           <span class="topic-num">05</span>
           <div class="topic-info">
             <span class="topic-name">Movimiento de una partícula cargada</span>
-            <span class="topic-desc">Integración simpléctica de Boris: ciclotrón, hélice, filtro de velocidades, espectrómetro y deriva $\vec{E}\times\vec{B}$.</span>
+            <span class="topic-desc">Ciclotrón, aceleración por $\Delta V$, hélice, selector, espectrómetro, 4 partículas, caja finita e inverso por arco.</span>
           </div>
           <div class="topic-eq">$r = \dfrac{m v_\perp}{|q|B}$</div>
         </button>
@@ -252,7 +252,7 @@
           <span class="topic-num">06</span>
           <div class="topic-info">
             <span class="topic-name">Flujo magnético</span>
-            <span class="topic-desc">Superficie orientable, proyección efectiva $A\cos\theta$, criterio de signo e integración numérica sobre malla.</span>
+            <span class="topic-desc">Disco, rectángulo $a\times b$ y área directa $A$; proyección $A\cos\theta$, criterio de signo e integración numérica.</span>
           </div>
           <div class="topic-eq">$\Phi_B = B A \cos\theta$</div>
         </button>
@@ -261,7 +261,7 @@
           <span class="topic-num">07</span>
           <div class="topic-info">
             <span class="topic-name">Ley de Gauss del magnetismo</span>
-            <span class="topic-desc">Integración de flujo sobre superficie cerrada alrededor de un imán o espira verificando $\nabla\cdot\vec{B} = 0$.</span>
+            <span class="topic-desc">Esfera, cubo y semiesfera cerrada en campo dipolar, espira, campo uniforme o flujo conocido por cara.</span>
           </div>
           <div class="topic-eq">$\oint_S \vec{B}\cdot d\vec{A} = 0$</div>
         </button>
@@ -276,27 +276,27 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
   <!-- Núcleo del simulador -->
-  <script src="js/core/constants.js?v=11"></script>
-  <script src="js/core/references.js?v=11"></script>
-  <script src="js/core/scene.js?v=11"></script>
-  <script src="js/core/viz3d.js?v=11"></script>
-  <script src="js/core/plot2d.js?v=11"></script>
-  <script src="js/core/drag3d.js?v=11"></script>
-  <script src="js/core/export.js?v=11"></script>
-  <script src="js/core/ui.js?v=11"></script>
-  <script src="js/core/explainer.js?v=11"></script>
-  <script src="js/core/inspector.js?v=11"></script>
+  <script src="js/core/constants.js?v=12"></script>
+  <script src="js/core/references.js?v=12"></script>
+  <script src="js/core/scene.js?v=12"></script>
+  <script src="js/core/viz3d.js?v=12"></script>
+  <script src="js/core/plot2d.js?v=12"></script>
+  <script src="js/core/drag3d.js?v=12"></script>
+  <script src="js/core/export.js?v=12"></script>
+  <script src="js/core/ui.js?v=12"></script>
+  <script src="js/core/explainer.js?v=12"></script>
+  <script src="js/core/inspector.js?v=12"></script>
 
   <!-- Módulos de simulación -->
-  <script src="js/modules/tema1-campo-magnetico.js?v=11"></script>
-  <script src="js/modules/tema2-fuentes-campo-magnetico.js?v=11"></script>
-  <script src="js/modules/tema3-fuerza-entre-corrientes.js?v=11"></script>
-  <script src="js/modules/tema4-momento-torsion-lazo.js?v=11"></script>
-  <script src="js/modules/tema5-movimiento-particula.js?v=11"></script>
-  <script src="js/modules/tema6-flujo-magnetico.js?v=11"></script>
-  <script src="js/modules/tema7-ley-gauss-magnetismo.js?v=11"></script>
+  <script src="js/modules/tema1-campo-magnetico.js?v=12"></script>
+  <script src="js/modules/tema2-fuentes-campo-magnetico.js?v=12"></script>
+  <script src="js/modules/tema3-fuerza-entre-corrientes.js?v=12"></script>
+  <script src="js/modules/tema4-momento-torsion-lazo.js?v=12"></script>
+  <script src="js/modules/tema5-movimiento-particula.js?v=12"></script>
+  <script src="js/modules/tema6-flujo-magnetico.js?v=12"></script>
+  <script src="js/modules/tema7-ley-gauss-magnetismo.js?v=12"></script>
 
   <!-- Punto de entrada -->
-  <script src="js/main.js?v=11"></script>
+  <script src="js/main.js?v=12"></script>
 </body>
 </html>
