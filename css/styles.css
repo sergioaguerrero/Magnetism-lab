@@ -971,6 +971,67 @@ body.rail-collapsed .inspector-rail {
   outline: none;
 }
 
+.num-input-free {
+  width: 82px;
+}
+
+.num-input-wide {
+  width: 108px;
+  border-color: var(--border-hairline);
+  background: var(--surface-input);
+}
+
+.vec3-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vec3-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.vec3-cell {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  background: var(--surface-input);
+}
+
+.vec3-cell:focus-within {
+  border-color: var(--accent-primary);
+}
+
+.vec3-axis {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  flex: none;
+  user-select: none;
+}
+
+.vec3-input {
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  font-size: 11.5px;
+}
+
+.vec3-input:hover,
+.vec3-input:focus {
+  border: 0;
+  background: transparent;
+}
+
 .slider-unit {
   font-family: var(--font-mono);
   font-size: 11px;
