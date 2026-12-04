@@ -24,11 +24,26 @@ function parseReading(item) {
     return { num: String(item[1]), unit: item[2], primary: Boolean(item[3] && item[3].primary) };
   }
   const raw = String(item[1]).trim();
-  const match = raw.match(/^([+\-−]?\d+(?:\.\d+)?(?:e[+\-]?\d+)?)\s*(μN\/m|N·m|A·m²|C·m\/s|A·m|kg\/C|V\/m|cm²|m²|m\/s|μWb|mWb|Wb|μT|mT|μN|mN|μC|eV|Hz|cm|°|%|T|N|J|m|s|A)$/i);
+  const match = raw.match(/^([+\-−]?\d+(?:\.\d+)?(?:e[+\-]?\d+)?)\s*(μN\/m|N\/m|N·m|A·m²|C·m\/s|A·m|kg\/C|V\/m|m\/s²|cm²|m²|km\/s|m\/s|μWb|mWb|Wb|μT|mT|nT|μN|mN|μC|nC|kV\/m|kV|eV|Hz|rad|cm|mm|°|%|T|N|J|m|s|A|V|C|kg)$/i);
   if (match) {
     return { num: match[1], unit: match[2], primary: Boolean(item[2] && item[2].primary) };
   }
   return { num: raw, unit: '', primary: Boolean(item[2] && item[2].primary) };
+}
+
+function parseSciNumber(raw) {
+  if (raw === null || raw === undefined) return NaN;
+  const s = String(raw).trim().replace(/,/g, '.').replace(/−/g, '-');
+  if (s === '' || s === '-' || s === '+' || /[eE][+\-]?$/.test(s)) return NaN;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function formatInputVal(val) {
+  if (!Number.isFinite(val) || val === 0) return '0';
+  const a = Math.abs(val);
+  if (a >= 1e-3 && a < 1e6) return String(+val.toPrecision(6));
+  return val.toExponential(3);
 }
 
 function ro(list) {
@@ -115,7 +130,11 @@ function ro(list) {
 function captureSliderDefaults(cfg, state, baseDefaults) {
   sliderDefaults = {};
   cfg.forEach((o) => {
-    if (!o.opts) {
+    if (o.type === 'vec3' && Array.isArray(o.keys)) {
+      o.keys.forEach((kk) => {
+        sliderDefaults[kk] = baseDefaults && kk in baseDefaults ? baseDefaults[kk] : state[kk];
+      });
+    } else if (!o.opts) {
       sliderDefaults[o.k] = baseDefaults && o.k in baseDefaults ? baseDefaults[o.k] : state[o.k];
     }
   });
@@ -150,7 +169,11 @@ function build(cfg, state, onChange) {
   const baseDefaults = Sim.activeMod && Sim.activeMod.defaultState ? Sim.activeMod.defaultState : null;
   captureSliderDefaults(cfg, state, baseDefaults);
   cfg.forEach((o) => {
-    if (!o.opts) {
+    if (o.type === 'vec3' && Array.isArray(o.keys)) {
+      o.keys.forEach((kk) => {
+        sliderDefaults[kk] = state[kk];
+      });
+    } else if (!o.opts) {
       sliderDefaults[o.k] = state[o.k];
     }
   });
@@ -193,16 +216,24 @@ function build(cfg, state, onChange) {
         const prev = state[o.k];
         state[o.k] = s.value;
         if (o.onSelect) {
-          if (baseDefaults) {
+          if (baseDefaults && !o.keepSliders) {
             cfg.forEach((item) => {
-              if (!item.opts && item.k in baseDefaults) {
+              if (item.type === 'vec3' && Array.isArray(item.keys)) {
+                item.keys.forEach((kk) => {
+                  if (kk in baseDefaults) state[kk] = baseDefaults[kk];
+                });
+              } else if (!item.opts && item.k in baseDefaults) {
                 state[item.k] = baseDefaults[item.k];
               }
             });
           }
           o.onSelect(s.value, prev);
           cfg.forEach((item) => {
-            if (!item.opts) {
+            if (item.type === 'vec3' && Array.isArray(item.keys)) {
+              item.keys.forEach((kk) => {
+                sliderDefaults[kk] = state[kk];
+              });
+            } else if (!item.opts) {
               sliderDefaults[item.k] = state[item.k];
             }
           });
@@ -214,44 +245,164 @@ function build(cfg, state, onChange) {
       r.append(s);
       if (vContainer) vContainer.append(r);
       else if (cContainer) cContainer.append(r);
-    } else {
+    } else if (o.type === 'vec3' && Array.isArray(o.keys)) {
       r = document.createElement('div');
-      r.className = 'slider-row';
+      r.className = 'vec3-row';
+      const unitHtml = o.u ? `<span class="slider-unit">${o.u}</span>` : '';
+      const axes = o.axes || ['î', 'ĵ', 'k̂'];
+      r.innerHTML =
+        `<div class="slider-head">` +
+        `<span class="slider-label">${o.t}</span>` +
+        `${unitHtml}` +
+        `</div>` +
+        `<div class="vec3-grid">` +
+        o.keys
+          .map(
+            (kk, idx) =>
+              `<label class="vec3-cell">` +
+              `<span class="vec3-axis">${axes[idx]}</span>` +
+              `<input type="text" inputmode="decimal" class="num-input vec3-input" data-k="${kk}" aria-label="${o.t.replace(/\$[^$]*\$/g, '')} ${axes[idx]}">` +
+              `</label>`
+          )
+          .join('') +
+        `</div>`;
+
+      const inputs = Array.from(r.querySelectorAll('.vec3-input'));
+      inputs.forEach((inp, idx) => {
+        const kk = o.keys[idx];
+        inp.value = formatInputVal(state[kk]);
+        inp.oninput = () => {
+          const parsed = parseSciNumber(inp.value);
+          if (!Number.isFinite(parsed)) return;
+          state[kk] = parsed;
+          onChange(kk);
+          notifyDependents();
+        };
+        inp.onchange = () => {
+          const parsed = parseSciNumber(inp.value);
+          const safe = Number.isFinite(parsed) ? parsed : state[kk];
+          state[kk] = safe;
+          inp.value = formatInputVal(safe);
+          onChange(kk);
+          notifyDependents();
+        };
+      });
+
+      syncVal = () => {
+        inputs.forEach((inp, idx) => {
+          const kk = o.keys[idx];
+          if (document.activeElement !== inp) {
+            const cur = parseSciNumber(inp.value);
+            if (!Number.isFinite(cur) || Math.abs(cur - state[kk]) > 1e-30) {
+              inp.value = formatInputVal(state[kk]);
+            }
+          }
+        });
+      };
+
+      if (cContainer) cContainer.append(r);
+    } else if (o.type === 'sci') {
+      r = document.createElement('div');
+      r.className = 'slider-row sci-row';
       const unitHtml = o.u ? `<span class="slider-unit">${o.u}</span>` : '';
       r.innerHTML =
         `<div class="slider-head">` +
         `<span class="slider-label">${o.t}</span>` +
         `<span class="slider-readout">` +
-        `<input type="number" class="num-input" min="${o.min}" max="${o.max}" step="${o.step}" aria-label="${o.t.replace(/\$[^$]*\$/g, '')}">` +
+        `<input type="text" inputmode="decimal" class="num-input num-input-wide" aria-label="${o.t.replace(/\$[^$]*\$/g, '')}">` +
+        `${unitHtml}` +
+        `</span>` +
+        `</div>`;
+
+      const numInput = r.querySelector('.num-input');
+      numInput.value = formatInputVal(state[o.k]);
+
+      const clampSci = (val) => {
+        let out = val;
+        if (o.hardMin !== undefined) out = Math.max(o.hardMin, out);
+        if (o.hardMax !== undefined) out = Math.min(o.hardMax, out);
+        return out;
+      };
+
+      numInput.oninput = () => {
+        const parsed = parseSciNumber(numInput.value);
+        if (!Number.isFinite(parsed)) return;
+        const v = clampSci(parsed);
+        state[o.k] = v;
+        onChange(o.k);
+        notifyDependents();
+      };
+      numInput.onchange = () => {
+        const parsed = parseSciNumber(numInput.value);
+        const safe = clampSci(Number.isFinite(parsed) ? parsed : state[o.k]);
+        state[o.k] = safe;
+        numInput.value = formatInputVal(safe);
+        onChange(o.k);
+        notifyDependents();
+      };
+
+      syncVal = () => {
+        if (document.activeElement !== numInput) {
+          const cur = parseSciNumber(numInput.value);
+          if (!Number.isFinite(cur) || Math.abs(cur - state[o.k]) > 1e-30) {
+            numInput.value = formatInputVal(state[o.k]);
+          }
+        }
+      };
+
+      if (cContainer) cContainer.append(r);
+    } else {
+      r = document.createElement('div');
+      r.className = 'slider-row';
+      const unitHtml = o.u ? `<span class="slider-unit">${o.u}</span>` : '';
+      const isFree = Boolean(o.free);
+      r.innerHTML =
+        `<div class="slider-head">` +
+        `<span class="slider-label">${o.t}</span>` +
+        `<span class="slider-readout">` +
+        `<input type="${isFree ? 'text' : 'number'}" ${isFree ? 'inputmode="decimal"' : `min="${o.min}" max="${o.max}" step="any"`} class="num-input${isFree ? ' num-input-free' : ''}" aria-label="${o.t.replace(/\$[^$]*\$/g, '')}">` +
         `${unitHtml}` +
         `</span>` +
         `</div>` +
         `<input type="range" min="${o.min}" max="${o.max}" step="${o.step}">`;
 
       const rangeInput = r.querySelector('input[type="range"]');
-      const numInput = r.querySelector('input[type="number"]');
-      rangeInput.value = state[o.k];
-      numInput.value = state[o.k];
+      const numInput = r.querySelector('.num-input');
+      rangeInput.value = Math.max(o.min, Math.min(o.max, state[o.k]));
+      numInput.value = isFree ? formatInputVal(state[o.k]) : state[o.k];
+
+      const clampStateVal = (val) => {
+        if (isFree) {
+          const lo = o.hardMin !== undefined ? o.hardMin : -Infinity;
+          const hi = o.hardMax !== undefined ? o.hardMax : Infinity;
+          return Math.max(lo, Math.min(hi, val));
+        }
+        return Math.max(o.min, Math.min(o.max, val));
+      };
 
       const applyNumericValue = (rawVal, fromNumberBox) => {
-        let val = Number(rawVal);
-        if (!isFinite(val)) return;
-        val = Math.max(o.min, Math.min(o.max, val));
+        const parsed = isFree ? parseSciNumber(rawVal) : Number(rawVal);
+        if (!Number.isFinite(parsed)) return;
+        const val = clampStateVal(parsed);
         state[o.k] = val;
-        rangeInput.value = val;
+        rangeInput.value = Math.max(o.min, Math.min(o.max, val));
         if (!fromNumberBox || document.activeElement !== numInput) {
-          numInput.value = val;
+          numInput.value = isFree ? formatInputVal(val) : val;
         }
         onChange(o.k);
         notifyDependents();
       };
 
       syncVal = () => {
-        if (+rangeInput.value !== +state[o.k]) {
-          rangeInput.value = state[o.k];
+        const clampedRange = Math.max(o.min, Math.min(o.max, state[o.k]));
+        if (+rangeInput.value !== +clampedRange) {
+          rangeInput.value = clampedRange;
         }
-        if (document.activeElement !== numInput && +numInput.value !== +state[o.k]) {
-          numInput.value = state[o.k];
+        if (document.activeElement !== numInput) {
+          const cur = isFree ? parseSciNumber(numInput.value) : Number(numInput.value);
+          if (!Number.isFinite(cur) || Math.abs(cur - state[o.k]) > 1e-30) {
+            numInput.value = isFree ? formatInputVal(state[o.k]) : state[o.k];
+          }
         }
       };
 
@@ -262,10 +413,10 @@ function build(cfg, state, onChange) {
       };
       numInput.onchange = () => {
         const raw = numInput.value.trim();
-        const parsed = raw === '' ? state[o.k] : Number(raw);
+        const parsed = raw === '' ? state[o.k] : (isFree ? parseSciNumber(raw) : Number(raw));
         const safe = Number.isFinite(parsed) ? parsed : state[o.k];
-        const clamped = Math.max(o.min, Math.min(o.max, safe));
-        numInput.value = clamped;
+        const clamped = clampStateVal(safe);
+        numInput.value = isFree ? formatInputVal(clamped) : clamped;
         applyNumericValue(clamped, false);
       };
 

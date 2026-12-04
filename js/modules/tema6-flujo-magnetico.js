@@ -25,6 +25,9 @@
     th: 35,
     B: 80,
     L: 10,
+    H: 20,
+    Ad: 0.015,
+    kPhi: 2,
     w: 1.0
   };
 
@@ -34,22 +37,65 @@
     {
       k: 'shape',
       t: 'Superficie',
+      keepSliders: true,
       opts: {
         'Disco circular (diámetro L)': 'disco',
-        'Cuadrado (L × L)': 'rect'
+        'Rectángulo (a × b)': 'rect',
+        'Área plana directa A': 'area'
       }
     },
     {
       k: 'mode',
       t: 'Orientación',
+      keepSliders: true,
       opts: {
         'Manual (ángulo θ)': 'manual',
         'Rotación continua (ωt)': 'rotacion'
       }
     },
     { k: 'th', t: 'Ángulo $\\theta(\\hat{n}, \\vec{B})$', u: '°', min: -180, max: 180, step: 1 },
-    { k: 'B', t: 'Campo $B$ ($+X$)', u: 'mT', min: 10, max: 200, step: 5 },
-    { k: 'L', t: 'Dimensión $L$', u: 'cm', min: 4, max: 14, step: 0.5 },
+    { k: 'B', t: 'Campo $B$ ($+X$)', u: 'mT', min: 10, max: 1000, step: 10, free: true, hardMin: 0 },
+    {
+      k: 'L',
+      t: 'Dimensión $L$ / ancho $a$',
+      u: 'cm',
+      min: 4,
+      max: 25,
+      step: 0.5,
+      free: true,
+      hardMin: 0.1,
+      show: () => SE.shape === 'disco' || SE.shape === 'rect'
+    },
+    {
+      k: 'H',
+      t: 'Alto $b$',
+      u: 'cm',
+      min: 4,
+      max: 25,
+      step: 0.5,
+      free: true,
+      hardMin: 0.1,
+      show: () => SE.shape === 'rect'
+    },
+    {
+      k: 'Ad',
+      t: 'Área plana $A$',
+      u: 'm²',
+      type: 'sci',
+      hardMin: 1e-8,
+      show: () => SE.shape === 'area'
+    },
+    {
+      k: 'kPhi',
+      t: 'Factor de flujo objetivo',
+      u: '×',
+      min: 0.5,
+      max: 5,
+      step: 0.5,
+      free: true,
+      hardMin: 0.01,
+      show: () => SE.shape === 'area'
+    },
     {
       k: 'w',
       t: 'Velocidad angular $\\omega$',
@@ -94,14 +140,51 @@
   let pool = [];
   let cachedGridN = -1;
 
+  function getPhysAreaM2() {
+    if (SE.shape === 'disco') {
+      const r = (SE.L * 1e-2) / 2;
+      return Math.PI * r * r;
+    }
+    if (SE.shape === 'rect') {
+      return SE.L * 1e-2 * (SE.H * 1e-2);
+    }
+    return Math.max(1e-8, SE.Ad);
+  }
+
+  /* Semidimensiones visuales acotadas al visor 3D (wVis en Z, hVis en Y) */
+  function getVisHalfDims() {
+    if (SE.shape === 'disco') {
+      const r = Math.min(6.2, Math.max(2.0, SE.L / 2));
+      return { hw: r, hh: r };
+    }
+    if (SE.shape === 'rect') {
+      const maxDim = Math.max(SE.L, SE.H, 1e-3);
+      const scale = maxDim > 12 ? 12 / maxDim : 1;
+      return {
+        hw: Math.max(1.5, (SE.L * scale) / 2),
+        hh: Math.max(1.5, (SE.H * scale) / 2)
+      };
+    }
+    const sideCm = Math.sqrt(Math.max(1e-8, SE.Ad)) * 100;
+    const h = Math.min(6.0, Math.max(2.0, sideCm / 2));
+    return { hw: h, hh: h };
+  }
+
+  function formatFlux(phiWb) {
+    const a = Math.abs(phiWb);
+    if (a === 0 || a >= 0.01) return [fm(phiWb), 'Wb'];
+    if (a >= 1e-4) return [fm(phiWb * 1e3), 'mWb'];
+    return [fm(phiWb * 1e6), 'μWb'];
+  }
+
   function ensureSurface() {
     const pal = Sim.scene.getPalette();
-    const key = `${SE.shape}:${SE.L}:${Sim.scene.isDarkTheme() ? 'd' : 'l'}`;
+    const { hw, hh } = getVisHalfDims();
+    const key = `${SE.shape}:${hw.toFixed(2)}:${hh.toFixed(2)}:${Sim.scene.isDarkTheme() ? 'd' : 'l'}`;
     if (key === cachedSurfKey && surfFrame) return;
     cachedSurfKey = key;
 
     Sim.scene.clearGroup(surfGrp);
-    const h = SE.L / 2;
     surfFrame = new THREE.Group();
 
     surfMat = new THREE.MeshStandardMaterial({
@@ -115,24 +198,24 @@
     wireMat = null;
 
     if (SE.shape === 'disco') {
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(h, 48), surfMat);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(hw, 48), surfMat);
       disc.rotation.y = Math.PI / 2;
       surfFrame.add(disc);
 
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(h, 0.13, 14, 64), rimMat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(hw, 0.13, 14, 64), rimMat);
       ring.rotation.y = Math.PI / 2;
       surfFrame.add(ring);
     } else {
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(SE.L, SE.L, 4, 4), surfMat);
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw, 2 * hh, 4, 4), surfMat);
       plane.rotation.y = Math.PI / 2;
       surfFrame.add(plane);
 
       wireMat = new THREE.MeshBasicMaterial({ color: pal.fluxPos, wireframe: true, transparent: true, opacity: 0.35 });
-      const wireGrid = new THREE.Mesh(new THREE.PlaneGeometry(SE.L, SE.L, 4, 4), wireMat);
+      const wireGrid = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw, 2 * hh, 4, 4), wireMat);
       wireGrid.rotation.y = Math.PI / 2;
       surfFrame.add(wireGrid);
 
-      const corners = [V(0, -h, h), V(0, h, h), V(0, h, -h), V(0, -h, -h), V(0, -h, h)];
+      const corners = [V(0, -hh, hw), V(0, hh, hw), V(0, hh, -hw), V(0, -hh, -hw), V(0, -hh, hw)];
       surfFrame.add(
         new THREE.Line(
           new THREE.BufferGeometry().setFromPoints(corners),
@@ -142,10 +225,10 @@
     }
 
     [
-      [-h * 0.45, -h * 0.45],
-      [h * 0.45, -h * 0.45],
-      [-h * 0.45, h * 0.45],
-      [h * 0.45, h * 0.45]
+      [-hw * 0.45, -hh * 0.45],
+      [hw * 0.45, -hh * 0.45],
+      [-hw * 0.45, hh * 0.45],
+      [hw * 0.45, hh * 0.45]
     ].forEach(([u, v]) => {
       surfFrame.add(Sim.viz.createVector(V(1, 0, 0), V(0, v, u), 1.45, pal.mu, { radius: 0.034, headLength: 0.36, headRadius: 0.1 }));
     });
@@ -185,33 +268,39 @@
 
   function calcNumericalFlux(th) {
     const M = 64;
-    const h = (SE.L * 1e-2) / 2;
-    const step = (2 * h) / M;
-    const dA = step * step;
     const nVec = V(Math.cos(th), 0, Math.sin(th));
     const Bvec = V(SE.B * 1e-3, 0, 0);
     const Bdn = Bvec.dot(nVec);
-    let cells = 0;
 
-    for (let i = 0; i < M; i++) {
-      const u = -h + (i + 0.5) * step;
-      for (let j = 0; j < M; j++) {
-        const v = -h + (j + 0.5) * step;
-        if (SE.shape === 'disco' && u * u + v * v > h * h) continue;
-        cells++;
+    if (SE.shape === 'disco') {
+      const h = (SE.L * 1e-2) / 2;
+      const step = (2 * h) / M;
+      const dA = step * step;
+      let cells = 0;
+      for (let i = 0; i < M; i++) {
+        const u = -h + (i + 0.5) * step;
+        for (let j = 0; j < M; j++) {
+          const v = -h + (j + 0.5) * step;
+          if (u * u + v * v <= h * h) cells++;
+        }
       }
+      return Bdn * cells * dA;
     }
-    return Bdn * cells * dA;
+
+    const wM = SE.shape === 'rect' ? SE.L * 1e-2 : Math.sqrt(Math.max(1e-8, SE.Ad));
+    const hM = SE.shape === 'rect' ? SE.H * 1e-2 : wM;
+    const dA = (wM / M) * (hM / M);
+    return Bdn * M * M * dA;
   }
 
   function updateScene(updateRo) {
     const pal = Sim.scene.getPalette();
     ensureSurface();
 
-    const nGrid = Math.max(2, Math.min(5, Math.round(1 + SE.B / 45)));
+    const nGrid = Math.max(2, Math.min(5, Math.round(1 + Math.min(SE.B, 200) / 45)));
     ensureLinePool(nGrid);
 
-    const h = SE.L / 2;
+    const { hw, hh } = getVisHalfDims();
     const cTh = Math.cos(curTh);
     const sTh = Math.sin(curTh);
 
@@ -249,18 +338,18 @@
       for (let i = 0; i <= Np; i++) {
         const a = (2 * Math.PI * i) / Np;
         projPositions[i * 3] = projX;
-        projPositions[i * 3 + 1] = h * Math.sin(a);
-        projPositions[i * 3 + 2] = h * Math.cos(a) * cTh;
+        projPositions[i * 3 + 1] = hh * Math.sin(a);
+        projPositions[i * 3 + 2] = hw * Math.cos(a) * cTh;
       }
       projGeo.setDrawRange(0, Np + 1);
     } else {
-      const hz = h * cTh;
+      const hz = hw * cTh;
       const rectPts = [
-        [projX, -h, hz],
-        [projX, h, hz],
-        [projX, h, -hz],
-        [projX, -h, -hz],
-        [projX, -h, hz]
+        [projX, -hh, hz],
+        [projX, hh, hz],
+        [projX, hh, -hz],
+        [projX, -hh, -hz],
+        [projX, -hh, hz]
       ];
       for (let i = 0; i < rectPts.length; i++) {
         projPositions[i * 3] = rectPts[i][0];
@@ -285,8 +374,8 @@
         const v = item.y;
         pierces =
           SE.shape === 'disco'
-            ? u * u + v * v <= h * h
-            : Math.abs(u) <= h && Math.abs(v) <= h;
+            ? u * u + v * v <= hw * hw
+            : Math.abs(u) <= hw && Math.abs(v) <= hh;
         if (pierces) {
           xInt = -u * sTh;
           piercingLines++;
@@ -309,8 +398,7 @@
 
     if (!updateRo) return;
 
-    const Lm = SE.L * 1e-2;
-    const A = SE.shape === 'disco' ? Math.PI * (Lm / 2) * (Lm / 2) : Lm * Lm;
+    const A = getPhysAreaM2();
     const B = SE.B * 1e-3;
     const Aeff = A * cTh;
     const phiAna = B * A * cTh;
@@ -322,15 +410,24 @@
     if (cTh > 0.01) signLabel = 'Positivo (+Φ_B)';
     else if (cTh < -0.01) signLabel = 'Negativo (−Φ_B)';
 
-    ro([
-      ['Flujo analítico $\\Phi_B$', fm(phiAna * 1e6), 'μWb', { primary: true }],
-      ['Área proyectada $A\\cos\\theta$', fm(Aeff * 1e4), 'cm²', { primary: true }],
+    const fDisp = formatFlux(phiAna);
+    const fNumDisp = formatFlux(phiNum);
+
+    const rows = [
+      ['Flujo analítico $\\Phi_B$', fDisp[0], fDisp[1], { primary: true }],
+      ['Flujo en Webers $\\Phi_B$', fm(phiAna), 'Wb', { primary: true }],
+      ['Área proyectada $A\\cos\\theta$', fm(Aeff * 1e4), 'cm²'],
       ['Signo del flujo', signLabel],
       ['Ángulo $\\theta$ ($\\cos\\theta$)', `${deg}° (${cTh.toFixed(3)})`],
-      ['Área geométrica $A$', fm(A * 1e4), 'cm²'],
-      ['Flujo numérico ($64\\times 64$)', `${fm(phiNum * 1e6)} μWb (${fm(errRel)} %)`],
+      ['Área geométrica $A$', `${fm(A)} m² (${fm(A * 1e4)} cm²)`],
+      ['Flujo numérico ($64\\times 64$)', `${fNumDisp[0]} ${fNumDisp[1]} (${fm(errRel)} %)`],
       ['Líneas interceptadas', `${piercingLines} / ${totalLines}`]
-    ]);
+    ];
+    if (SE.shape === 'area') {
+      const targetA = A * SE.kPhi;
+      rows.splice(3, 0, [`Área para flujo $\\times ${fm(SE.kPhi)}$`, `${fm(targetA)} m² (${fm(targetA * 1e4)} cm²)`]);
+    }
+    ro(rows);
   }
 
   function initE() {
@@ -348,14 +445,17 @@
     getLive() {
       return {
         curTh,
-        deg: (curTh * 180) / Math.PI
+        deg: (curTh * 180) / Math.PI,
+        A: getPhysAreaM2()
       };
     },
     getPlotData() {
       const c = Sim.scene.getPalette().css;
-      const Lm = SE.L * 1e-2;
-      const A = SE.shape === 'disco' ? Math.PI * (Lm / 2) * (Lm / 2) : Lm * Lm;
-      const phiMax = SE.B * 1e-3 * A * 1e6;
+      const A = getPhysAreaM2();
+      const phiMaxWb = SE.B * 1e-3 * A;
+      const scale = phiMaxWb >= 0.01 ? 1 : phiMaxWb >= 1e-4 ? 1e3 : 1e6;
+      const unit = phiMaxWb >= 0.01 ? 'Wb' : phiMaxWb >= 1e-4 ? 'mWb' : 'μWb';
+      const phiMax = phiMaxWb * scale;
       const pts = [];
       for (let deg = -180; deg <= 180; deg += 4) {
         pts.push([deg, phiMax * Math.cos((deg * Math.PI) / 180)]);
@@ -365,22 +465,22 @@
       return {
         title: 'Flujo magnético Φ_B(θ)',
         xLabel: 'θ (°)',
-        yUnit: 'μWb',
+        yUnit: unit,
         xMin: -180,
         xMax: 180,
-        yMin: -phiMax * 1.15,
-        yMax: phiMax * 1.15,
+        yMin: -Math.max(1e-6, phiMax * 1.15),
+        yMax: Math.max(1e-6, phiMax * 1.15),
         series: [{ label: 'Φ_B = BA·cos θ', color: c.B, pts }],
         marker: { x: curDeg, y: curPhi, color: curPhi >= 0 ? c.B : c.F }
       };
     },
     theory:
-      '<p>El flujo magnético a través de una superficie abierta $S$ mide el paso neto de líneas de campo respecto a la orientación definida por $\\hat{n}$:</p>' +
+      '<p>El flujo magnético a través de una superficie abierta $S$ mide el paso neto de líneas de campo respecto a la orientación definida por el vector normal $\\hat{n}$:</p>' +
       Sim.refs.eq('\\Phi_B = \\int_S \\vec{B} \\cdot d\\vec{A} = B\\,A\\,\\cos\\theta \\qquad [1\\text{ Wb} = 1\\text{ T}\\cdot\\text{m}^2]', [
         ['OS', '§13.1', '13.1'],
         ['MIT', 'Cap. 10', '10']
       ]) +
-      '<p>En rotación uniforme a frecuencia angular $\\omega$, el flujo oscila armónicamente como $\\Phi_B(t) = B A \\cos(\\omega t)$.</p>',
+      '<p>El flujo es máximo cuando $\\vec{B}\\parallel\\hat{n}$ ($\\theta = 0^\\circ$, $\\Phi_{\\max} = BA$) y nulo cuando $\\vec{B}\\perp\\hat{n}$ ($\\theta = 90^\\circ$). Sin cambiar $B$ ni $\\theta$, el flujo es directamente proporcional al área $A$.</p>',
     activate() {
       build(cfgE, SE, initE);
       initE();
